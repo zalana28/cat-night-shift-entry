@@ -553,13 +553,18 @@ def main():
     cv = draw()
     here = os.path.dirname(os.path.abspath(__file__))
     written = []
-    try:
-        written.append(("/output/entry.png",
-                        write_png(cv, "/output/entry.png")))
-    except OSError:
-        pass                                       # local run without /output
-    written.append((os.path.join(here, "entry.png"),
-                    write_png(cv, os.path.join(here, "entry.png"))))
+    errors = []
+    for path in ("/output/entry.png", os.path.join(here, "entry.png")):
+        try:
+            written.append((path, write_png(cv, path)))
+        except OSError as exc:
+            # Best-effort per target: in the sandbox the repo dir may be
+            # read-only (only /output is writable); locally /output may
+            # not exist. Either write succeeding is enough.
+            errors.append("%s: %s" % (path, exc))
+    if not written:
+        raise OSError("could not write entry.png anywhere: "
+                      + "; ".join(errors))
     for path, size in written:
         print("wrote %s (%d bytes, %dx%d)" % (path, size, W, H))
 
